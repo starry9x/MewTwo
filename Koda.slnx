@@ -1,5 +1,5 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="src/Koda.Web/Koda.Web.csproj" />
+    <Project Path="src/Koda AI Assistant/Koda AI Assistant.csproj" />
   </Folder>
 </Solution>
