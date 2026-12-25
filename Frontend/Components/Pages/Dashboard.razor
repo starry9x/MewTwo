@@ -1,0 +1,35 @@
+@page "/dashboard"
+@layout DashboardLayout
+@using Koda.Services
+@implements IDisposable
+@inject DashboardService Dash
+
+<div class="topbar">
+    <div>
+        <h1>Dashboard</h1>
+        <p class="muted">Last updated @Dash.LastUpdated.ToString("HH:mm:ss")</p>
+    </div>
+    <button class="btn" @onclick="Refresh">Refresh</button>
+</div>
+
+<div class="cards">
+    <div class="stat"><span>Open POs</span><strong>@Dash.OpenPOs</strong></div>
+    <div class="stat"><span>Pending Approvals</span><strong>@Dash.PendingApprovals</strong></div>
+    <div class="stat"><span>Low Stock Items</span><strong>@Dash.LowStockItems</strong></div>
+    <div class="stat"><span>Plans This Week</span><strong>@Dash.PlansThisWeek</strong></div>
+</div>
+
+<div class="panel">
+    <h2>Recent Activity</h2>
+    <p class="muted">Updates automatically when PO, stock or planning data changes.</p>
+</div>
+
+@code {
+    protected override void OnInitialized() => Dash.Changed += OnChanged;
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    private void Refresh() => Dash.NotifyChanged();
+
+    public void Dispose() => Dash.Changed -= OnChanged;
+}

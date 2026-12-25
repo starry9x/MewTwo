@@ -1,0 +1,84 @@
+@page "/verify-pin"
+@layout BlankLayout
+@using Koda.Data
+@using Koda.Services
+@using Microsoft.EntityFrameworkCore
+@inject IDbContextFactory<AppDbContext> Factory
+@inject ResetFlow Flow
+@inject NavigationManager Nav
+
+<PageTitle>Verify Code - Koda</PageTitle>
+
+<div class="auth-page">
+    <div class="k-card">
+        <div class="k-brand"><div class="k-logo">K</div><span>Koda AI Assistant</span></div>
+        <h1>Enter Code</h1>
+        <p class="k-sub">If that email is registered, we sent a 6-digit code to it. It expires in 10 minutes.</p>
+
+        @if (error is not null) { <div class="k-alert">@error</div> }
+
+        <form @onsubmit="VerifyAsync" @onsubmit:preventDefault>
+            <label for="pin">Verification Code</label>
+            <input id="pin" maxlength="6" inputmode="numeric" @bind="pin" @bind:event="oninput" required />
+            <div style="height:16px"></div>
+            <button type="submit" disabled="@busy">Verify</button>
+        </form>
+        <a class="k-link" href="/forgot-password" style="text-align:center">Resend code</a>
+    </div>
+</div>
+
+@code {
+    private const int MaxPinTries = 5;
+
+    private string pin = "";
+    private string? error;
+    private bool busy;
+
+    protected override void OnInitialized()
+    {
+        if (!Flow.CodeSent) Nav.NavigateTo("/forgot-password");
+    }
+
+    private async Task VerifyAsync()
+    {
+        error = null;
+        busy = true;
+        try
+        {
+            await using var db = await Factory.CreateDbContextAsync();
+            var user = await db.Users.FirstOrDefaultAsync(u => u.Email == Flow.Email);
+
+            var ok = user is not null
+                     && user.ResetPin is not null
+                     && user.PinExpiry > DateTime.UtcNow
+                     && user.ResetPin == pin.Trim();
+
+            if (ok)
+            {
+                user!.ResetPin = null;      // a code can only be used once
+                user.PinExpiry = null;
+                await db.SaveChangesAsync();
+                Flow.Verified = true;
+                Nav.NavigateTo("/change-password");
+                return;
+            }
+
+            Flow.PinTries++;
+            if (Flow.PinTries >= MaxPinTries)
+            {
+                if (user is not null)
+                {
+                    user.ResetPin = null;   // wipe the code after too many wrong tries
+                    user.PinExpiry = null;
+                    await db.SaveChangesAsync();
+                }
+                Flow.Clear();
+                Nav.NavigateTo("/forgot-password?msg=locked");
+                return;
+            }
+
+            error = $"The code is incorrect or has expired. {MaxPinTries - Flow.PinTries} attempt(s) left.";
+        }
+        finally { busy = false; }
+    }
+}

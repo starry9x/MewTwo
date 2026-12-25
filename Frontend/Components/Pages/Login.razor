@@ -1,0 +1,146 @@
+@page "/login"
+@layout BlankLayout
+@using System.Security.Claims
+@using Koda.Data
+@using Koda.Models
+@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@inject IDbContextFactory<AppDbContext> Factory
+@inject NavigationManager Nav
+
+<PageTitle>Sign in - Koda</PageTitle>
+
+<div class="auth-page">
+    <EditForm Model="Input" method="post" FormName="login" OnValidSubmit="SignInAsync" class="k-card">
+        <div class="k-brand"><div class="k-logo">K</div><span>Koda AI Assistant</span></div>
+        <h1>Sign in</h1>
+        <p class="k-sub">Use your Koda account to continue.</p>
+
+        @if (Error is not null)
+        {
+            <div class="k-alert"><strong>Sign in failed</strong><br />@Error</div>
+        }
+
+        <label for="email">Email</label>
+        <InputText id="email" type="email" @bind-Value="Input.Email" required />
+
+        <label for="role">Role</label>
+        <InputSelect id="role" @bind-Value="Input.Role" class="@(RoleInvalid ? "k-invalid" : null)" required>
+            <option value="">Select Role</option>
+            <option value="Administrator">Administrator</option>
+            <option value="POStaff">PO Staff</option>
+            <option value="Inventory">Inventory</option>
+            <option value="Planner">Planner</option>
+        </InputSelect>
+
+        <label for="password">Password</label>
+        <InputText id="password" type="password" @bind-Value="Input.Password" required />
+
+        <a class="k-link" href="/forgot-password">Forgot Password?</a>
+        <button type="submit">Sign in</button>
+    </EditForm>
+
+    @if (Locked)
+    {
+        <div class="k-overlay">
+            <div class="k-modal">
+                <div class="k-icon">🔒</div>
+                <h2>Account Locked</h2>
+                <p>Too many failed attempts. Please contact your administrator to unlock your account.</p>
+                <a class="k-btn" href="/login">Back to Login</a>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private const int MaxAttempts = 3;
+
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm] private LoginInput Input { get; set; } = new();
+
+    private string? Error;
+    private bool Locked;
+    private bool RoleInvalid;
+
+    protected override void OnInitialized() => Input ??= new();
+
+    private async Task SignInAsync()
+    {
+        var email = (Input.Email ?? "").Trim();
+        await using var db = await Factory.CreateDbContextAsync();
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email);
+
+        // wrong email
+        if (user is null)
+        {
+            Error = "The email or password is incorrect.";
+            Input.Password = "";
+            return;
+        }
+
+        // already locked
+        if (user.IsLocked)
+        {
+            Locked = true;
+            Input.Password = "";
+            return;
+        }
+
+        var hasher = new PasswordHasher<User>();
+        var passwordOk = hasher.VerifyHashedPassword(user, user.PasswordHash, Input.Password ?? "")
+                         != PasswordVerificationResult.Failed;
+        var roleOk = user.Role == Input.Role;
+
+        // wrong password OR right email but wrong role
+        if (!passwordOk || !roleOk)
+        {
+            user.FailedAttempts++;
+            RoleInvalid = !roleOk;
+            Input.Password = "";
+
+            if (user.FailedAttempts >= MaxAttempts)
+            {
+                user.IsLocked = true;
+                Locked = true;
+            }
+            else
+            {
+                var left = MaxAttempts - user.FailedAttempts;
+                Error = $"The email or password is incorrect. You have {left} attempt{(left == 1 ? "" : "s")} left before your account is locked.";
+            }
+
+            await db.SaveChangesAsync();
+            return;
+        }
+
+        // success
+        user.FailedAttempts = 0;
+        await db.SaveChangesAsync();
+
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.Name, user.Email),
+            new(ClaimTypes.Role, user.Role)
+        };
+        await HttpContext.SignInAsync("KodaCookie",
+            new ClaimsPrincipal(new ClaimsIdentity(claims, "KodaCookie")));
+
+        Nav.NavigateTo(user.Role switch
+        {
+            "Administrator" => "/admin",
+            "POStaff"       => "/po",
+            "Inventory"     => "/inventory",
+            "Planner"       => "/planner",
+            _               => "/login"
+        });
+    }
+
+    private sealed class LoginInput
+    {
+        public string Email { get; set; } = "";
+        public string Role { get; set; } = "";
+        public string Password { get; set; } = "";
+    }
+}

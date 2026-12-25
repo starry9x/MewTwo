@@ -1,0 +1,21 @@
+@inherits LayoutComponentBase
+
+<div class="shell">
+    <aside class="sidebar">
+        <div class="brand"><div class="logo">K</div><span>Koda AI Assistant</span></div>
+        <nav>
+            <NavLink href="dashboard">Dashboard</NavLink>
+            <AuthorizeView Roles="POStaff"><NavLink href="po">PO Assistant</NavLink></AuthorizeView>
+            <AuthorizeView Roles="Inventory"><NavLink href="inventory">Inventory</NavLink></AuthorizeView>
+            <AuthorizeView Roles="Planner"><NavLink href="planner">Production Planning</NavLink></AuthorizeView>
+            <AuthorizeView Roles="Administrator"><NavLink href="admin">Administration</NavLink></AuthorizeView>
+        </nav>
+        <AuthorizeView>
+            <p class="muted">@context.User.Identity?.Name</p>
+        </AuthorizeView>
+        <form method="post" action="/logout">
+            <button type="submit" class="logout-btn">Log out</button>
+        </form>
+    </aside>
+    <main class="content">@Body</main>
+</div>

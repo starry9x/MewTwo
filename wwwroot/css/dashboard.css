@@ -1,0 +1,136 @@
+.shell{
+    display:flex;
+    min-height:100vh;
+    background:#f4f4f4;
+    font-family:Inter,"Segoe UI",sans-serif;
+    font-size:13px;
+    color:#222
+}
+
+.sidebar{
+    width:230px;
+    background:#fff;
+    border-right:1px solid #e5e5e5;
+    padding:20px;
+    display:flex;
+    flex-direction:column;
+    gap:20px
+}
+.brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-weight:600
+}
+.logo{
+    background:#2b2b2b;
+    color:#fff;
+    width:28px;
+    height:28px;
+    border-radius:8px;
+    display:flex;
+    align-items:center;
+    justify-content:center
+}
+.sidebar nav{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    flex:1
+}
+
+.sidebar nav a{
+    padding:10px 12px;
+    border-radius:8px;
+    color:#444;
+    text-decoration:none
+}
+.sidebar nav a:hover{
+    background:#f0f0f0
+}
+.sidebar nav a.active{
+    background:#2b2b2b;
+    color:#fff
+}
+.logout{
+    color:#777;
+    text-decoration:none
+}
+.content{
+    flex:1;
+    padding:28px
+}
+.topbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:20px
+}
+
+.topbar h1,.content h1{
+    font-size:22px;
+    margin:0 0 4px
+}
+
+.muted{
+    color:#888;
+    margin:0
+}
+
+.btn{
+    background:#2b2b2b;
+    color:#fff;
+    border:0;
+    border-radius:8px;
+    padding:10px 18px;
+    font-weight:600;
+    cursor:pointer
+}
+
+.cards{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:16px;
+    margin-bottom:20px
+}
+
+.stat{
+    background:#fff;
+    border:1px solid #e5e5e5;
+    border-radius:12px;
+    padding:18px;
+    display:flex;
+    flex-direction:column;
+    gap:8px
+}
+
+.stat span{
+    color:#777
+}
+
+.stat strong{
+    font-size:28px
+}
+.panel{
+    background:#fff;
+    border:1px solid #e5e5e5;
+    border-radius:12px;
+    padding:20px
+}
+
+.panel h2{
+    font-size:16px;
+    margin:0 0 6px
+}
+
+.logout-btn{
+    background:none;
+    border:0;
+    color:#777;
+    cursor:pointer;
+    padding:0;
+    font:inherit
+}
+.logout-btn:hover{
+    color:#222
+}
